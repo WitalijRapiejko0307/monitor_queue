@@ -37,6 +37,11 @@ from app.db.models import (
     VehicleType,
 )
 from app.logging.events import log_event
+from app.scraper.checkpoint_brief import (
+    BRIEF_UNAVAILABLE,
+    fetch_checkpoint_brief,
+    format_checkpoint_brief,
+)
 
 router = Router(name="wizard")
 logger = logging.getLogger(__name__)
@@ -199,11 +204,22 @@ async def on_point_chosen(callback, state: FSMContext, session: AsyncSession) ->
         return
     await state.update_data(point_id=point.id, point_name=point.name)
     await state.set_state("choosing_vehicle")
+    await callback.answer()
+    brief = None
+    try:
+        brief = await fetch_checkpoint_brief(point.slug)
+    except Exception:
+        logger.exception("checkpoint brief fetch failed for slug=%s", point.slug)
+    if brief is not None:
+        await callback.message.answer(
+            "Легковые, электронная очередь.\n" + format_checkpoint_brief(brief)
+        )
+    else:
+        await callback.message.answer(BRIEF_UNAVAILABLE)
     await callback.message.edit_text(
         f"Пункт: {point.name}\n\nКакой у вас транспорт?",
         reply_markup=_vehicle_keyboard(),
     )
-    await callback.answer()
 
 
 @router.callback_query(F.data.startswith("vehicle:"))

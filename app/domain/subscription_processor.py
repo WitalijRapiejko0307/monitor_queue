@@ -23,6 +23,8 @@ from app.db.models import (
     SubscriptionStatus,
     User,
 )
+from app.domain.fetch_health import FetchHealth, record_fetch, should_remind_outage
+from app.domain.outage_rule import is_fetch_check_failure
 from app.domain.rules import evaluate_subscription
 from app.logging.events import log_event
 
@@ -30,12 +32,15 @@ logger = logging.getLogger(__name__)
 
 # async def(telegram_id: int, subscription, result, snapshot) -> (sent_ok, error_message)
 NotificationSender = Callable[..., Awaitable[tuple[bool, str | None]]]
+# async def(telegram_id: int, subscription) -> (sent_ok, error_message)
+OutageNotificationSender = Callable[..., Awaitable[tuple[bool, str | None]]]
 
 
 async def process_subscriptions_for_snapshot(
     session: AsyncSession,
     snapshot: QueueSnapshot,
     send_notification: NotificationSender,
+    send_outage_notification: OutageNotificationSender | None = None,
 ) -> None:
     now = datetime.now(timezone.utc)
 
@@ -94,6 +99,19 @@ async def process_subscriptions_for_snapshot(
             )
             matching_value = value_result.scalar_one_or_none()
 
+        fetch_ok = not is_fetch_check_failure(
+            parse_ok=snapshot.parse_ok,
+            matching_value=matching_value,
+        )
+        health = FetchHealth(
+            consecutive_failures=subscription.consecutive_failures,
+            outage_alert_active=subscription.outage_alert_active,
+        )
+        updated_health = record_fetch(health, ok=fetch_ok)
+        subscription.consecutive_failures = updated_health.consecutive_failures
+        subscription.outage_alert_active = updated_health.outage_alert_active
+        await session.flush()
+
         result = evaluate_subscription(subscription, matching_value, now)
 
         rule_payload = {
@@ -123,6 +141,28 @@ async def process_subscriptions_for_snapshot(
                 payload=rule_payload,
                 commit=False,
             )
+
+        if should_remind_outage(updated_health):
+            if send_outage_notification is not None:
+                user = await session.get(User, subscription.user_id)
+                if user is not None:
+                    sent_ok, send_error = await send_outage_notification(
+                        user.telegram_id,
+                        subscription,
+                    )
+                    await log_event(
+                        session,
+                        EventType.NOTIFICATION_SENT if sent_ok else EventType.NOTIFICATION_FAILED,
+                        subscription_id=subscription.id,
+                        telegram_id=user.telegram_id,
+                        payload={
+                            "outage": True,
+                            "consecutive_failures": subscription.consecutive_failures,
+                            "error": send_error,
+                        },
+                        commit=False,
+                    )
+            continue
 
         should_notify = result.matched or subscription.status == SubscriptionStatus.ALERTING
         if should_notify:

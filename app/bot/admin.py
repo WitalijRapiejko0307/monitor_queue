@@ -93,7 +93,7 @@ async def cmd_force_fetch(message: Message, session: AsyncSession, bot: Bot) -> 
     if not _is_admin(message.from_user.id):
         return
 
-    from app.bot.notifications import send_queue_notification
+    from app.bot.notifications import send_outage_notification, send_queue_notification
     from app.domain.snapshot_service import fetch_and_store_snapshot
     from app.domain.subscription_processor import process_subscriptions_for_snapshot
 
@@ -104,7 +104,12 @@ async def cmd_force_fetch(message: Message, session: AsyncSession, bot: Bot) -> 
         async def _send(telegram_id: int, subscription, result, snapshot):
             return await send_queue_notification(bot, telegram_id, subscription, result, snapshot)
 
-        await process_subscriptions_for_snapshot(session, snapshot, _send)
+        async def _send_outage(telegram_id: int, subscription):
+            return await send_outage_notification(bot, telegram_id, subscription)
+
+        await process_subscriptions_for_snapshot(
+            session, snapshot, _send, send_outage_notification=_send_outage
+        )
     except Exception as exc:
         await message.answer(f"Опрос не завершился: {exc}")
         raise

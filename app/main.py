@@ -14,6 +14,10 @@ from aiogram.enums import ParseMode
 
 from app.bot.admin import router as admin_router
 from app.bot.middlewares import DbSessionMiddleware
+from app.bot.outage import router as outage_router
+from app.bot.plate_watch import router as plate_watch_router
+from app.bot.trip import router as trip_router
+from app.bot.trip_location import router as trip_location_router
 from app.bot.wizard import router as wizard_router
 from app.config import settings
 from app.logging.setup import configure_logging
@@ -34,6 +38,10 @@ async def main() -> None:
     dispatcher.update.middleware(DbSessionMiddleware())
     # Admin router first so admin-only commands are matched before generic wizard handlers.
     dispatcher.include_router(admin_router)
+    dispatcher.include_router(outage_router)
+    dispatcher.include_router(plate_watch_router)
+    dispatcher.include_router(trip_router)
+    dispatcher.include_router(trip_location_router)
     dispatcher.include_router(wizard_router)
 
     scheduler = create_scheduler(bot)
