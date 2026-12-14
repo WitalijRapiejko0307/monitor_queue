@@ -1,4 +1,9 @@
-"""Pure state for consecutive fetch failures and outage reminder latch."""
+"""Pure state for consecutive fetch failures and the outage reminder.
+
+A successful check clears both the failure counter and the reminder.
+The reminder stays on only while checks keep failing, until the user
+acknowledges it or a later check succeeds.
+"""
 
 from __future__ import annotations
 
@@ -13,7 +18,7 @@ class FetchHealth:
 
 def record_fetch(health: FetchHealth, ok: bool) -> FetchHealth:
     if ok:
-        return replace(health, consecutive_failures=0)
+        return replace(health, consecutive_failures=0, outage_alert_active=False)
     new_failures = health.consecutive_failures + 1
     return replace(
         health,

@@ -38,15 +38,15 @@ def test_further_failures_stay_alerting():
     assert health.outage_alert_active is True
 
 
-def test_success_while_alerting_does_not_clear_alert():
+def test_success_while_alerting_clears_alert():
     health = FetchHealth()
     for _ in range(3):
         health = record_fetch(health, ok=False)
     assert health.outage_alert_active is True
     health = record_fetch(health, ok=True)
     assert health.consecutive_failures == 0
-    assert health.outage_alert_active is True
-    assert should_remind_outage(health) is True
+    assert health.outage_alert_active is False
+    assert should_remind_outage(health) is False
 
 
 def test_acknowledge_clears_failures_and_alert():
