@@ -22,6 +22,7 @@ from app.bot.wizard import router as wizard_router
 from app.config import settings
 from app.logging.setup import configure_logging
 from app.scheduler.jobs import create_scheduler
+from app.scraper.egress import get_egress_ip
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +45,7 @@ async def main() -> None:
     dispatcher.include_router(trip_location_router)
     dispatcher.include_router(wizard_router)
 
+    logger.info("Egress IP: %s", await get_egress_ip())
     scheduler = create_scheduler(bot)
     scheduler.start()
     logger.info(

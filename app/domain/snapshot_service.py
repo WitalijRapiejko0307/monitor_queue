@@ -22,6 +22,7 @@ from app.scraper.border_api import (
     parse_checkpoint_payload,
     values_signature,
 )
+from app.scraper.egress import get_egress_ip
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +64,9 @@ async def fetch_and_store_snapshot(session: AsyncSession) -> QueueSnapshot:
         payload = await fetch_checkpoint_payload(settings.border_api_url)
         parsed = parse_checkpoint_payload(payload)
     except Exception as exc:  # noqa: BLE001
-        logger.exception("Failed to read the waiting-zone API")
+        logger.exception(
+            "Failed to read the waiting-zone API (egress IP: %s)", await get_egress_ip()
+        )
         event_type = (
             EventType.SNAPSHOT_FETCH_PARSE_ERROR
             if isinstance(exc, BorderApiError)
