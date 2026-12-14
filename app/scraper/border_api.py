@@ -13,6 +13,7 @@ from dataclasses import dataclass
 import httpx
 
 from app.db.models import Direction, VehicleType
+from app.scraper.headers import USER_AGENT
 
 NAME_TO_SLUG = {
     "Бенякони": "benekainys",
@@ -27,7 +28,7 @@ NAME_TO_SLUG = {
 }
 
 _HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; QueueMonitorBot/1.0)",
+    "User-Agent": USER_AGENT,
     "Accept": "application/json",
 }
 _TIMEOUT = httpx.Timeout(20.0, connect=10.0)

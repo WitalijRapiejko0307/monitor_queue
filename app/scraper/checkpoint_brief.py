@@ -11,6 +11,8 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+from app.scraper.headers import USER_AGENT
+
 BRIEF_UNAVAILABLE = "Сейчас нет свежей сводки по этому пункту."
 
 # Our DB slugs -> remote checkpoint slugs on kogda.by
@@ -27,7 +29,7 @@ OUR_SLUG_TO_REMOTE: dict[str, str] = {
 }
 
 _HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; QueueMonitorBot/1.0)",
+    "User-Agent": USER_AGENT,
     "Accept": "application/json",
 }
 _TIMEOUT = httpx.Timeout(20.0, connect=10.0)

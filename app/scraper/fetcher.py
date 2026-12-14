@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import httpx
 
+from app.scraper.headers import USER_AGENT
+
 _HEADERS = {
-    "User-Agent": (
-        "Mozilla/5.0 (compatible; QueueMonitorBot/1.0; "
-        "+https://github.com/) telegram-queue-monitor"
-    )
+    "User-Agent": USER_AGENT,
 }
 
 _TIMEOUT = httpx.Timeout(20.0, connect=10.0)

@@ -8,6 +8,8 @@ from typing import Literal
 
 import httpx
 
+from app.scraper.headers import USER_AGENT
+
 PlateLookupStatus = Literal["found", "not_found", "error"]
 
 _NOT_FOUND_PHRASE = "не найдена в очередях"
@@ -33,7 +35,7 @@ _CALLED_MARKERS = (
 )
 
 _HEADERS = {
-    "User-Agent": "Mozilla/5.0 (compatible; QueueMonitorBot/1.0)",
+    "User-Agent": USER_AGENT,
     "Accept": "text/html,application/xhtml+xml",
 }
 _TIMEOUT = httpx.Timeout(20.0, connect=10.0)
